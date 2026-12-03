@@ -1,6 +1,8 @@
 // Longitudinal sections share the bird rig's +Z forward axis.
 import * as T from '../vendor/three.module.min.js'
 
+export const MOBILE_FISH_SCALE=2.8
+
 const profile = [
   [-.40,.011,.024],[-.32,.021,.038],[-.22,.045,.083],
   [-.08,.067,.126],[.07,.072,.137],[.19,.062,.115],
@@ -51,14 +53,15 @@ export function createSchool(count,lens,offset){
   const phase=new T.InstancedBufferAttribute(new Float32Array(count),1)
   geo.setAttribute('phase',phase)
   const material=new T.ShaderMaterial({
-    uniforms:{lens,offset,strain:{value:0},pixelRatio:{value:1},subjectFocus:{value:0},focusDepth:{value:24}},side:T.DoubleSide,
+    uniforms:{lens,offset,strain:{value:0},pixelRatio:{value:1},modelScale:{value:1},subjectFocus:{value:0},focusDepth:{value:24}},side:T.DoubleSide,
     vertexShader:`
-      uniform vec2 lens,offset;uniform float strain,subjectFocus,focusDepth; attribute float tone,phase;
+      uniform vec2 lens,offset;uniform float strain,modelScale,subjectFocus,focusDepth; attribute float tone,phase;
       varying float shade,visibility;
       void main(){
         vec3 p=position;
         float tail=clamp((.34-p.z)/.86,0.,1.);
         p.x+=(.136+(gl_InstanceID==0?.23*strain:0.))*tail*tail*sin(phase-4.8*tail);
+        p*=modelScale;
         vec3 v=(instanceMatrix*vec4(p,1.)).xyz;
         float r=max(.0001,length(v.xy));
         gl_Position=vec4(v.xy*atan(r,40.-v.z)/r/lens+offset,-v.z/100.,1.);

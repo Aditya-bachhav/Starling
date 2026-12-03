@@ -19,7 +19,9 @@ function loadScript(src){
 let previous=performance.now()
 function update(now){
  const dt=Math.max(0,now-previous);previous=now
- value=Math.min(target,value+dt*(reduced?1:.095))
+ const boundary=value<10?10:value<84?84:100
+ const rate=value<10?.012:value<84?.42:.06
+ value=Math.min(target,boundary,value+dt*rate*(reduced?10:1))
  const shown=Math.floor(value)
  if(shown!==last){
   last=shown;count.textContent=String(shown).padStart(2,'0')
@@ -44,10 +46,11 @@ try{
  while(last<100)await paint()
  active=false
  await paint();await wait(reduced?0:160)
- await dialog.animate([{opacity:1},{opacity:0}],{duration:reduced?0:320,fill:'forwards',easing:'ease-out'}).finished
+ await dialog.animate([{transform:'translateY(0)'},{transform:'translateY(-100%)'}],{duration:reduced?0:650,fill:'forwards',easing:'cubic-bezier(.72,0,.28,1)'}).finished
  dialog.close()
- document.documentElement.classList.remove('preparing')
  document.documentElement.classList.add('entered')
+ await wait(500)
+ document.documentElement.classList.remove('preparing')
  scene.startExperience()
 }catch(error){
  active=false;document.querySelector('#entry-error').hidden=false

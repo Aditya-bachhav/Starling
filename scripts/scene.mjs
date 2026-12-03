@@ -2,7 +2,7 @@ import {mountStudio} from './studio.mjs'
 import * as T from '../vendor/three.module.min.js'
 import {birds,N,h,step} from './flight.mjs'
 import {createShore} from './shore.mjs'
-import {createSchool,fishSilhouette} from './river.mjs'
+import {createSchool,fishSilhouette,MOBILE_FISH_SCALE} from './river.mjs'
 const water=document.querySelector('#river')
 const shore=document.querySelector('#shore')
 const lineCanvas=document.querySelector('#fishing-line'),lineCtx=lineCanvas.getContext('2d')
@@ -25,6 +25,8 @@ const gl=canvas.getContext('webgl2',{antialias:true,alpha:true})
 const renderer=gl?new T.WebGLRenderer({canvas,alpha:true,context:gl,antialias:true}):null
 const ctx=gl?null:canvas.getContext('2d')
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(38,1,.1,220)
+const mobile=matchMedia('(max-width: 640px)')
+const MOBILE_BIRD_SCALE=3
 renderer?.setClearColor(0,0)
 // Anatomical sections from tail to bill, facing +Z.
 const verts=[],idx=[],hinge=[]
@@ -46,8 +48,8 @@ geo.setAttribute('position',new T.Float32BufferAttribute(verts,3))
 geo.setAttribute('wing',new T.Float32BufferAttribute(hinge,1))
 const bend=new T.InstancedBufferAttribute(new Float32Array(N*4),4)
 geo.setAttribute('bend',bend)
-const mat=new T.ShaderMaterial({uniforms:{offset:{value:new T.Vector2()},lens:{value:new T.Vector2()},dotScale:{value:1},focus:{value:0},focusDepth:{value:40}},side:T.DoubleSide,vertexShader:`
-uniform vec2 lens;uniform vec2 offset;uniform float focus,focusDepth;varying float inkStrength;
+const mat=new T.ShaderMaterial({uniforms:{offset:{value:new T.Vector2()},lens:{value:new T.Vector2()},dotScale:{value:1},modelScale:{value:1},focus:{value:0},focusDepth:{value:40}},side:T.DoubleSide,vertexShader:`
+uniform vec2 lens;uniform vec2 offset;uniform float focus,focusDepth,modelScale;varying float inkStrength;
 attribute float wing;
 attribute vec4 bend;
 void main(){
@@ -57,6 +59,7 @@ void main(){
  vec2 arm=min(l,0.093)*bend.xy+max(0.,l-0.093)*bend.zw;
  p.x=sign(p.x)*(0.014+arm.x);p.y+=arm.y;
  }
+ p*=modelScale;
  vec3 v=(instanceMatrix*vec4(p,1.)).xyz;
  float offPlane=abs(40.-v.z-focusDepth);
  inkStrength=gl_InstanceID==0?1.:mix(1.,.28+.46*exp(-offPlane*.45),focus);
@@ -169,6 +172,9 @@ function ease(x){x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)}
 function draw(dt,time,lag){
  const ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(2800000/(canvas.clientWidth*canvas.clientHeight))),w=Math.round(canvas.clientWidth*ratio),l=Math.round(canvas.clientHeight*ratio)
  if(!l||!w)return
+ const birdSize=mobile.matches?MOBILE_BIRD_SCALE:1,fishSize=mobile.matches?MOBILE_FISH_SCALE:1
+ mat.uniforms.modelScale.value=birdSize
+ school.mesh.material.uniforms.modelScale.value=fishSize
  if(W!==w||H!==l){
  W=w;H=l
  if(renderer)renderer.setSize(W,H,false)
@@ -365,7 +371,7 @@ function draw(dt,time,lag){
    const r=Math.max(.0001,Math.hypot(pt.x,pt.y)),scale=Math.atan2(r,40-pt.z)/r
    mouthX=(1+ox+pt.x*scale/lx)*.5;mouthY=(1-oy-pt.y*scale/ly)*.5
    catchPose.rotation.setFromRotationMatrix(matrix)
-   catchPose.screenScale=1/(2*ly*Math.max(1.2,40-pt.z))
+   catchPose.screenScale=fishSize/(2*ly*Math.max(1.2,40-pt.z))
    catchPose.strain=fight;catchPose.phase=f.p+time*(4.3+.012*f.p)+haul*1.45*Math.sin(time*13)
    if(!shore.hidden){
     // One catch throughout the ascent. The shore rig consumes its projected pose.
@@ -381,7 +387,7 @@ function draw(dt,time,lag){
    const pad=.58/Math.max(1,depth)
    if(Math.abs(ox+pos.x*k/lx)<=1+pad/lx && Math.abs(oy+pos.y*k/ly)<=1+pad/ly){
     ctx.globalAlpha=i===fishId?1:mix(.84,.16+.35*Math.exp(-Math.abs(depth-distance)*.45),fishFocus)
-    brush=ctx;fishSilhouette(ctx,projectPoint,swimPhase,i===fishId?fight:0);ctx.globalAlpha=1
+    brush=ctx;fishSilhouette(ctx,projectFishPoint,swimPhase,i===fishId?fight:0);ctx.globalAlpha=1
    }
   }
   continue
@@ -391,9 +397,9 @@ function draw(dt,time,lag){
  const power=Math.min(1,Math.max(.04,1.32+1.56*Math.sin(f.p+time*(3+f.p*.02))+.12*f.v))
  const inner=.09+power*.82*Math.sin(phase),outer=-.08+power*1.15*Math.sin(phase-.58)
  const a=Math.cos(inner),b=Math.sin(inner),c=Math.cos(outer),d=Math.sin(outer)
- if(layered)silhouette(a,b,c,d,layer,ratio)
+ if(layered)silhouette(a,b,c,d,layer,ratio,birdSize)
  else if(renderer){mesh.setMatrixAt(slot,matrix);bend.setXYZW(slot,a,b,c,d)}
- else if(pos.z>-100){if(waterMode)setDitherFill(ctx,ratio);silhouette(a,b,c,d,ctx,ratio)}
+ else if(pos.z>-100){if(waterMode)setDitherFill(ctx,ratio);silhouette(a,b,c,d,ctx,ratio,birdSize)}
  }
  if(renderer&&!layered&&p<1.535+.40*.56){
   if(mesh.visible)mesh.instanceMatrix.needsUpdate=bend.needsUpdate=true
@@ -435,19 +441,20 @@ function paintHook(mouthX,mouthY,arrival,tension,time,ratio=null,tipX=.61,tipY=-
 }
 // Software fallback projects the same wing outlines and two body profiles.
 let brush
-function projectPoint(x,y,z){
- pt.set(x,y,z).applyMatrix4(matrix)
+ function projectPoint(x,y,z,scale=1){
+  pt.set(x*scale,y*scale,z*scale).applyMatrix4(matrix)
  const r=Math.max(.0001,Math.sqrt(pt.x*pt.x+pt.y*pt.y)),k=Math.atan2(r,40-pt.z)/r
  brush.lineTo((1+ox+pt.x*k/lx)*W/2,(1-oy-pt.y*k/ly)*H/2)
  }
-function silhouette(a,b,c,d,ctx,ratio){
+ function projectFishPoint(x,y,z){projectPoint(x,y,z,mobile.matches?MOBILE_FISH_SCALE:1)}
+function silhouette(a,b,c,d,ctx,ratio,scale=1){
  brush=ctx
  const line=projectPoint
  for(let k=0;k<2;k++){
  ctx.beginPath()
  for(let j=0;j<18;j++){
  const s=j<9?1:-1,[z,x,h,y]=rings[j<9?j:17-j]
- line(k?0:s*x,y+(k?s*h:0),z)
+ line(k?0:s*x,y+(k?s*h:0),z,scale)
  }
  ctx.fill()
  }
@@ -455,7 +462,7 @@ function silhouette(a,b,c,d,ctx,ratio){
  ctx.beginPath()
  for(let j=0;j<12;j++){
  const [x,f,g]=sections[j<6?j:11-j],u=Math.min(x-.014,.093),v=Math.max(0,x-.107)
- line(sign*(.014+u*a+v*c),.01+u*b+v*d,j<6?f:g)
+ line(sign*(.014+u*a+v*c),.01+u*b+v*d,j<6?f:g,scale)
  }
  ctx.fill()
  }
@@ -496,7 +503,6 @@ function frame(now){
 export async function prepareOpening(){
  lenis.stop();lenis.scrollTo(0,{immediate:true,force:true})
  if(renderer?.compileAsync)await renderer.compileAsync(scene,cam)
- draw(0,time,0)
 }
 export function startExperience(){
  previous=performance.now()

@@ -1,11 +1,12 @@
 // A small, articulated Three.js set. Project its triangles into a dithered canvas
 // so the same moving footer also works on devices using the river's 2D fallback.
 import * as T from '../vendor/three.module.min.js'
-import {createSchool} from './river.mjs'
+import {createSchool,MOBILE_FISH_SCALE} from './river.mjs'
 const v=(x,y,z)=>new T.Vector3(x,y,z)
 const saturate=x=>Math.max(0,Math.min(1,x))
 const smooth=x=>{x=saturate(x);return x*x*(3-2*x)}
 export function createShore(canvas,modelCanvas){
+ const mobile=matchMedia('(max-width: 640px)')
  const ctx=canvas.getContext('2d'),root=new T.Scene(),cam=new T.PerspectiveCamera(34,1,.05,100)
  const gl=modelCanvas.getContext('webgl2',{alpha:true,antialias:true})
  const gpu=gl?new T.WebGLRenderer({canvas:modelCanvas,context:gl,alpha:true,antialias:true}):null
@@ -269,7 +270,7 @@ export function createShore(canvas,modelCanvas){
   incoming.copy(cam.quaternion).multiply(pose.rotation)
   fish.quaternion.slerp(incoming,1-hold)
   const incomingScale=2*cameraDepth*Math.tan(cam.fov*Math.PI/360)*pose.screenScale
-  fish.scale.setScalar((1-hold)*incomingScale+hold*.68)
+  fish.scale.setScalar((1-hold)*incomingScale+hold*.68*(mobile.matches?MOBILE_FISH_SCALE:1))
   for(let i=0;i<positions.count;i++){
    const j=i*3,z=rest[j+2],tail=saturate((.34-z)/.86)
    const bend=tail*tail*burst*hold
