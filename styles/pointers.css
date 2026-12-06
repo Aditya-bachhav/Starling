@@ -1,0 +1,6 @@
+.build-pointer{position:absolute;top:0;left:0;z-index:15;pointer-events:none;user-select:none;display:grid;justify-items:start;align-content:start;gap:2px;opacity:0;color:#6124c5;will-change:transform,filter,opacity}
+.build-pointer+ .build-pointer{color:#238149}
+.build-pointer i{display:block;width:16px;height:19px;background:currentColor;clip-path:polygon(0 0,100% 51%,59% 60%,44% 100%);transform:rotate(-8deg)}
+.build-pointer span{font:500 10px/1.1 Geist,Arial,sans-serif;letter-spacing:-.03em;margin-left:10px;padding:2px 4px;border-radius:2px;background:#f1ede4e8}
+body:not([data-page]) .build-pointer{position:fixed}
+@media(prefers-reduced-motion:reduce){.build-pointer{display:none}}

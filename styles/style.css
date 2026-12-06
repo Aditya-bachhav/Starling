@@ -8,19 +8,41 @@ body{min-height:2090svh;background:#0B1026;color:#FFE8CC;font-family:Geist,sans-
 canvas,svg,#track{position:absolute;inset:0;width:100%;height:100%}
 h1{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;opacity:0;color:#FFE8CC;text-shadow:0 1px 4px rgba(11,16,38,.7);font:400 clamp(14px,4vw,20px)/1.4 Geist,sans-serif;letter-spacing:.16em;padding-left:.16em}
 #track{z-index:3}
-article{position:absolute;width:min(35%,32rem);left:56%;top:50%;translate:0 -50%;visibility:hidden;isolation:isolate}
-article:nth-child(even){left:9%}
-.card-backdrop{position:absolute;inset:-4rem -5rem;background:transparent;backdrop-filter:blur(16px);mask-image:radial-gradient(ellipse,black 38%,rgba(0,0,0,.9) 58%,transparent 88%);z-index:0;pointer-events:none;will-change:opacity}
-article>:not(.card-backdrop){position:relative;z-index:1;color:#FFE8CC;text-shadow:0 1px 4px #17172bb3,0 2px 14px #20182aaa}
 small{display:flex;align-items:center;gap:10px;font-size:clamp(10px,.80vw,12px);letter-spacing:.11em;font-variant-numeric:tabular-nums}
 small:before{content:"";width:clamp(22px,2.4vw,36px);height:1px;background:currentColor;opacity:.82}
 h2{font-size:clamp(26px,2.65vw,42px);letter-spacing:-.039em;line-height:1.07;font-weight:400;margin:.43em 0 .39em;text-wrap:balance}
 p{font-size:clamp(15px,1.10vw,17px);letter-spacing:-.012em;line-height:1.48;max-width:34ch;text-wrap:pretty}
 @media(max-aspect-ratio:1/1){
-article,article:nth-child(even){width:84%;left:8%;top:72%}
 h2{font-size:clamp(24px,6.5vw,37px)}p{font-size:clamp(14px,3.45vw,16px)}
 }
 
+/* Two die-cut pieces meet at the vertical tear line. */
+.service-ticket{
+ --inset:clamp(18px,3.6vw,62px);
+ position:absolute;bottom:max(var(--inset),env(safe-area-inset-bottom));right:max(var(--inset),env(safe-area-inset-right));
+ width:min(390px,42vw);visibility:hidden;opacity:0;color:#233862;
+}
+.service-ticket:nth-child(even){right:auto;left:max(var(--inset),env(safe-area-inset-left))}
+.ticket-sheet{display:grid;grid-template-columns:minmax(0,1fr) clamp(49px,5.2vw,65px);filter:drop-shadow(0 3px 8px #141b3520)}
+.ticket-main,.ticket-stub{
+ --cut:radial-gradient(circle at top left,transparent 6px,#000 6.8px) top left/51% 51% no-repeat,
+ radial-gradient(circle at top right,transparent 6px,#000 6.8px) top right/51% 51% no-repeat,
+ radial-gradient(circle at bottom left,transparent 6px,#000 6.8px) bottom left/51% 51% no-repeat,
+ radial-gradient(circle at bottom right,transparent 6px,#000 6.8px) bottom right/51% 51% no-repeat;
+ -webkit-mask:var(--cut);mask:var(--cut);background:#f0ebde;position:relative;
+}
+.ticket-main::before,.ticket-stub::before{content:"";position:absolute;inset:0;background:url(../assets/images/grain.png);opacity:.2;pointer-events:none}
+.ticket-main{padding:17px 19px 19px;display:grid;align-content:start}
+.ticket-imprint{font:500 9px/1.2 Geist,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.ticket-main h2{font:400 clamp(26px,2.7vw,39px)/1.02 Georgia,'Times New Roman',serif;letter-spacing:-.047em;margin:14px 0 8px}
+.ticket-main p{font:400 13px/1.38 Geist,sans-serif;letter-spacing:-.012em;max-width:35ch}
+.ticket-stub{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:15px 4px 12px;font-family:Georgia,'Times New Roman',serif}
+.ticket-stub::after{content:"";position:absolute;left:0;top:9px;bottom:9px;width:1px;background:repeating-linear-gradient(to bottom,#35466da6 0 4px,transparent 4px 8px)}
+.ticket-stub span{writing-mode:vertical-rl;text-transform:uppercase;letter-spacing:.16em;font:400 10px/1 Georgia,serif}
+.ticket-stub b{font-size:26px;line-height:1;font-weight:400;letter-spacing:-.05em;margin-top:10px}
+.ticket-stub i{font:400 10px/1.3 Geist,sans-serif;font-variant-numeric:tabular-nums}
+@media(max-width:660px){.service-ticket{--inset:16px;width:min(310px,calc(100% - 54px))}.ticket-main{padding:14px 16px}.ticket-main h2{margin:11px 0 6px}.ticket-main p{font-size:12.5px}}
+@media(max-height:440px){.service-ticket{--inset:12px}.ticket-main{padding:10px 14px}.ticket-main h2{margin:5px 0;font-size:24px}.ticket-stub{padding:9px 3px}}
 #river{position:absolute;inset:0;background:linear-gradient(to bottom,#4B6466,#2E4447 34%,#19292B 66%,#0B1415);opacity:0;will-change:opacity}
 #fishing-line{position:fixed;z-index:6;pointer-events:none}
 #shore{position:fixed;inset:0;z-index:5;overflow:hidden;background:transparent}

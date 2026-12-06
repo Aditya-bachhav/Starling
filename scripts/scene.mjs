@@ -1,4 +1,3 @@
-import {mountStudio} from './studio.mjs'
 import * as T from '../vendor/three.module.min.js'
 import {birds,N,h,step} from './flight.mjs'
 import {createShore} from './shore.mjs'
@@ -94,24 +93,24 @@ const story=gsap.timeline({paused:true})
 const serviceStart=.1
 services.forEach(([name,copy],i)=>{
  const card=document.createElement('article')
- card.innerHTML='<small>0'+(i+1)+' / 05</small><h2>'+name+'</h2><p>'+copy+'</p>'
- const backdrop=document.createElement('div')
- backdrop.className='card-backdrop'
- backdrop.setAttribute('aria-hidden','true')
- card.prepend(backdrop)
- const content=Array.from(card.children).filter(node=>node!==backdrop)
+ const number=String(i+1).padStart(2,'0')
+ const total=String(services.length).padStart(2,'0')
+ card.className='service-ticket'
+ card.setAttribute('aria-labelledby','service-'+number)
+ card.innerHTML=`<div class="ticket-sheet">
+   <div class="ticket-main"><span class="ticket-imprint">Arceaus Studio</span>
+   <h2 id="service-${number}">${name}</h2><p>${copy}</p></div>
+   <div class="ticket-stub" aria-label="Service ${i+1} of ${services.length}">
+   <span aria-hidden="true">Service</span><b aria-hidden="true">${number}</b><i aria-hidden="true">/ ${total}</i></div>
+  </div>`
  track.appendChild(card)
- story.set(card,{visibility:'visible'},i+.31)
- story.fromTo(backdrop,{opacity:0},{opacity:.72,duration:.58,ease:'power2.out'},i+.31)
- story.fromTo(content,{opacity:0,y:5,filter:'blur(4px)'},{opacity:1,y:0,filter:'blur(0px)',duration:.30,stagger:.026,ease:'power3.out'},i+.35)
- {
-  story.to(content,{opacity:0,y:-3,filter:'blur(3px)',duration:.24,stagger:.016,ease:'power2.in'},i+.95)
-  story.to(backdrop,{opacity:0,duration:.32,ease:'power2.in'},i+.95)
-  story.set(card,{visibility:'hidden'},i+1.3)
- }
+ const blur=reduced.matches?'blur(0px)':'blur(9px)'
+ story.fromTo(card,{autoAlpha:0,filter:blur,y:reduced.matches?0:5},
+  {autoAlpha:1,filter:'blur(0px)',y:0,duration:.32,ease:'power2.out'},i+.31)
+ story.to(card,{autoAlpha:0,filter:blur,y:reduced.matches?0:-3,duration:.27,ease:'power2.in'},i+.98)
 })
 const lenis=new Lenis({smoothWheel:!reduced.matches,lerp:.1})
-const studioPanel=mountStudio(lenis)
+document.querySelector('[data-home]').onclick=e=>{e.preventDefault();lenis.scrollTo(0,{immediate:true})}
 let returning=false
 document.querySelector('#replay').addEventListener('click',async()=>{
  if(returning)return
@@ -161,7 +160,7 @@ function setDitherFill(context,scale){
 }
 const ids=[],angles=[]
 let progress=0,chosen=-1,ox=0,oy=0
-window.onkeydown=e=>{if(e.code==='Space'&&!studioPanel.open&&!e.target?.closest('button,a,input,summary')){e.preventDefault();if(!e.repeat)paused=!paused}}
+window.onkeydown=e=>{if(e.code==='Space'&&!e.target?.closest('button,a,input,summary')){e.preventDefault();if(!e.repeat)paused=!paused}}
 const center=new V(),subject=new V(),pivot=new V(),targetPivot=new V(),vertical=new V(0,1,0),rotation=new T.Quaternion()
 let pivotReady=false
 const mix=(a,b,t)=>a+(b-a)*t
@@ -474,7 +473,6 @@ let previous=performance.now(),acc=0,time=0
 if(reduced.matches){time=8;paused=true}
 function frame(now){
  const dt=Math.max(0,Math.min(.075,(now-previous)/1000));previous=now
- if(studioPanel.open){requestAnimationFrame(frame);return}
  lenis.raf(now)
  progress=storyLength*Math.max(0,Math.min(1,scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)))
  const arrival=Math.min(1,Math.max(0,(progress-1.535)/.40))
